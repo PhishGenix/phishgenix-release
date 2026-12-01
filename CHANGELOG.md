@@ -6,6 +6,39 @@
 
 ---
 
+## [v1.9.7] - 2026-12-01
+
+### 新增
+
+- **顶栏与侧栏**：顶栏租户名称后补上主域名（竖线分隔），同名租户可区分；未配置域名时不显示分隔线，超管视角不变。左侧菜单分组改为手动收放，展开与收起只随点击组标题变化，跨组跳转不会收起已打开的分组；状态刷新后保持。
+- **配额直接显示在页面上**：目标人页右侧常驻显示「当前收件人 x / y」与「已配置 n 个域名，已使用 m 个」；演练分组页的配额放在「新建演练组」旁。窄屏优先完整显示收件人数，域名部分缩略；「查看本页帮助」固定在 tab 栏最右。
+- **投递进度入口**：点击「开始投递」后直接给出「查看投递进度」，进入数据报告页查看实时进度（每 3 秒刷新）；运行中任务的报告入口仅在确实投递时显示「进度查询」，投递结束自动变回「数据报告」。
+- **模板复制二次确认**：邮件、落地页与附件模板复制前先弹窗确认并显示模板名，避免误点产生副本。
+
+### 变更
+
+- **演练有效期与启动要求**：新建与编辑抽屉去掉开始时间，只保留结束日期（按当天 23:59:59 到期，早于今天的日期不可选）；手动启动与定时预约统一要求距到期至少 24 小时。
+- **未启动演练的展示与筛选**：新建与编辑不再记录开始时间，未启动的演练显示「尚未开始」；列表排序与「今天 / 近 7 天」筛选按建档时间计入这些演练，不再排到末尾或被整批筛掉。草稿行的「启动」改为橙色文字链。
+- **演练活动抽屉排版统一**：字段按「图标标题 + 控件 + 一行提示」排布，组信、推荐微课程、有效期、定时启动与灰度统一为同形状分框，切换模式时内容不再跳动；定时启动与灰度的开关移到标题行右侧，有效期与定时启动的日期框定宽对齐。审批意见、审批流水两个区标题补图标，「待审批」提示改为紧贴审批意见输入框的一行说明。
+- **报告页「查看计划」**：改为与演练任务页一致的只读抽屉，补齐学习环节、定时启动、灰度与审批区，固定分配 / 随机组信按统一版式显示。
+- **浅色模式**：右侧内容区改为纯白，移除底部版权条；登录页、门户页与帮助页及深色模式不受影响。
+- **模板编辑器**：切换或关闭标签前先保存最后一笔改动，浏览器刷新与直接关标签也会兜底保存；「不保存退出」仍不保存。
+- **深色模式按钮配色统一**：按钮组、普通按钮与数字输入的步进按钮跟随主题取色，不再出现白底深字。
+
+### 修复
+
+- 修复「查看本页帮助」定位到章首而非对应小节：现按文档中显式声明的定位跳转，五个页面的帮助入口都能到达对应章节；帮助入口图标与信息图标统一，改为新标签页打开，租户管理页遗漏的入口一并补上。
+- 修复英文界面偶尔显示中文：目标人成长详情、脚本区，以及帮助 / 快速上手 / 白皮书三本手册页的图片悬浮提示与加载态，均改为跟随界面语言显示。
+- 修复深色模式下审批流水等位置的状态标签显示为白底，改为跟随主题取色。
+
+### 升级注意
+
+- **剩余有效期不足 24 小时的演练将无法启动**：升级前检查草稿、已暂停与已预约的演练，若结束日期已过或不足一天，请先在抽屉里往后延，否则启动与定时任务都会失败（定时任务失败只在通知里显示「定时启动失败」，不会自动顺延）。
+- **前端静态资源缓存策略需手工补配**：存量环境请按《部署指南-生产环境》「升级到 v1.9.7」一节补配；不补不影响功能，仅每次进入控制台需要重新下载入口资源。
+- 本版无数据库结构调整，重启服务后按现有表结构运行；升级时请按部署指南完成前端资源替换。
+
+---
+
 ## [v1.9.6] - 2026-11-17
 
 ### 新增
@@ -445,6 +478,39 @@
 This file records user-facing changes, newest first.
 
 > Internal implementation details, root-cause analyses, and documentation maintenance notes are not tracked here.
+
+---
+
+## [v1.9.7] - 2026-12-01
+
+### Added
+
+- **Top bar and sidebar**: the top bar now shows the primary domain after the tenant name, separated by a vertical bar, so tenants with the same name can be told apart. The separator is hidden when no domain is configured, and the super admin view is unchanged. Sidebar groups are now expanded and collapsed manually by clicking the group title; switching between groups no longer collapses a group you just opened, and the state survives a refresh.
+- **Quotas shown on the page**: the targets page now permanently shows "Current recipients: x / y" and "n domains configured, m used" on the right instead of hiding them behind a hover. On the campaign groups page the quota sits next to "Create campaign group". On narrow screens the recipient count stays complete while the domain part is truncated, and "Page help" is pinned to the far right of the tab bar.
+- **Clear entry to delivery progress**: "Start delivery" now leads directly to "View delivery progress", which opens the data report page with live progress refreshed every three seconds. For running campaigns the report entry reads "Progress" only while delivery is actually under way and returns to "Data report" once delivery ends.
+- **Confirmation before copying a template**: copying an email, landing page, or attachment template now asks for confirmation and shows the template name, so an accidental click cannot create a duplicate.
+
+### Changed
+
+- **Campaign validity and start requirements**: the new/edit drawer no longer offers a start time and keeps only an end date (expiring at 23:59:59 on that day, with earlier dates unavailable). Both manual start and scheduled send require at least 24 hours remaining before expiry.
+- **Display and filtering of not-yet-started campaigns**: new and edited campaigns no longer record a start time, and those not started show "Not started yet". List sorting and the "Today" / "Last 7 days" filters count them by creation time, so they are no longer pushed to the end or filtered out as a batch. The "Start" action on draft rows is now an orange text link.
+- **Unified campaign drawer layout**: fields follow an "icon title + control + one-line hint" pattern. Group mail, recommended micro-courses, validity, scheduled send, and trial sending now use the same framed layout, so switching modes no longer shifts the content vertically. The scheduled-send and trial-send switches moved to the right of the title row, and the validity and scheduled-send date inputs share a fixed width. The approval history and approval comments sections gained icons on their titles, and the "Pending approval" notice moved from a banner at the top to a single line next to the approval comments field.
+- **"View plan" on the report page**: now opens the same read-only drawer as the campaign tasks page, including the learning step, scheduled send, trial sending, and approval sections that were missing, with a consistent layout for fixed and random group mail.
+- **Light mode**: the right-hand content area is now pure white and the bottom copyright bar was removed. The login page, portal, help pages, and dark mode are unaffected.
+- **Template editor**: the last edit is saved before switching or closing a tab, and a browser refresh or direct tab close also triggers a save; "Exit without saving" still discards changes.
+- **Consistent dark-mode buttons**: button groups, plain buttons, and number input steppers now follow the theme instead of showing dark text on a white background.
+
+### Fixed
+
+- Fixed "Page help" jumping to the start of a chapter instead of the relevant section: it now follows the explicit anchors declared in the documents, so the help entries on all five pages reach the right section. The help icon now matches the information icon, opens in a new tab (middle-click and copy-link work as expected), and the missing entry on tenant management was added.
+- Fixed Chinese text occasionally appearing in the English interface: target growth details, the target scripting area, and image tooltips and loading states on the help, quick-start, and whitepaper pages now follow the interface language.
+- Fixed status tags in places such as approval history showing a white background in dark mode; they now follow the theme.
+
+### Upgrade Notes
+
+- **Campaigns with less than 24 hours remaining cannot be started**: before upgrading, check campaigns that are still drafts, paused, or scheduled. If the end date has passed or is less than a day away, extend it in the drawer first; otherwise manual start and scheduled jobs both fail (a failed scheduled job only reports "Scheduled start failed" in notifications and is not automatically postponed).
+- **Front-end static asset caching must be added manually on existing installations**: follow the "Upgrading to v1.9.7" section of the Production Deployment Guide. Skipping this does not affect functionality, but each visit to the console re-downloads the entry assets.
+- This release has no database schema change; services run on the existing schema after a restart. Replace the front-end assets as described in the deployment guide when upgrading.
 
 ---
 
