@@ -6,6 +6,34 @@
 
 ---
 
+## [v1.9.8] - 2026-12-05
+
+### 修复
+
+- **账号与会话安全**：登出、改密、重置密码、调整角色、停用账号或停用 / 删除租户后，旧的访问令牌、刷新令牌与「记住此设备」立即失效，临时令牌不能再当作访问令牌使用。登录失败次数按账号稳定计数，换 IP 或并发请求无法绕过锁定；MFA 待验证令牌限制试错、用后即废并防重放，日志不再记录 MFA 密钥与验证码明文。已绑定邮箱的账号须先解绑原邮箱才能换绑，验证码按用途隔离；更换 MFA 验证器需同时输入当前验证器的动态验证码，个人设置页已补上对应输入框与提示。找回密码设置新密码后，此前所有会话与刷新令牌失效，须用新密码重新登录。
+- **越权与租户隔离**：灰度演练的启动、投递与报表全链路按租户过滤，构造其他租户的受试者 ID 不再能读取或影响对方数据。操作员拉取公司、部门与收件人时受授权范围与分组权限约束，不能把未授权分组或目标人加入自己的演练分组。同步源绑定的公司与迁入部门须属于当前租户，并识别组织数据中的环路。删除模板前准确核对引用，避免误删其他模板；全局模板附件改为登录后才能访问。
+- **演练与追踪**：演练只能从草稿启动，重复点击启动只成功一次，套餐额度不会被重复扣减。已过期但仍暂停的演练在到期后正常结束，相关追踪数据同步清理；已结束、已终止或已过期的演练不再接收打开、点击与提交事件。落地页只接受合法格式的追踪 ID 与限定大小的表单提交，移除可劫持页面的标签，并限制跳转、提交与嵌套行为。
+- **文件与下载安全**：附件只接受存储目录内的普通文件，阻断绝对路径、目录穿越与跨租户引用；备份导入修复路径越界问题，并限制压缩包清单大小。克隆时清洗上传的 SVG 与未知类型文件，下载内容在受限环境中打开，不能在控制台域名下执行脚本。
+- **外部请求与回调**：内网地址拦截覆盖更多私有网段与 IPv6 保留段，并防止通过域名解析绕过；AI 调用、网页克隆、同步与发信测试统一走同一套防护，外部请求不跟随重定向且限制响应体大小。新增可信代理配置，只采信来自本机或内网代理的转发来源地址；退信回调同时配置密钥与 IP 白名单时须两者都通过。
+- **验证码、配额与其他**：修复并发请求重复使用同一张图形验证码的问题；邮箱验证码校验后立即失效，失败按次计数、超限即失效，发送前先做冷却限制以免并发重复发送。租户管理员新建或重置操作员密码时，密码有效期设置真正生效；修复并发下操作员配额超配。测试发信时若目标地址变更，不再复用已保存凭据；发信网关的自定义发件地址必须属于租户域名。审计日志清理敏感内容并只记录允许的操作；通知连接校验来源，单用户超过连接上限时断开旧连接。
+
+### 变更
+
+- 新用户首次登录时，「温馨提示」「服务计划预警提示」与「内置授权提示」依次弹出，不再叠在一起或错位。
+- 演练报告中的敏感输入在入库前即显示为 `****** (已脱敏)`，涉及密码、口令、验证码、令牌、银行卡号与证件号等字段，仅保留「用户填过」这一事实用于统计；升级前已保存的历史数据不自动改写。
+- 导出公共模板与微课库备份时，压缩包密码改走请求头，不再放在 URL 查询串里。
+
+### 升级注意
+
+- 本版无数据库表结构变更，重启服务即可。启动时会给历史上由管理员创建、尚未标记的收件人分组补上「公开」标记；操作员自己创建的私有分组不受影响。
+- 新增两个可选环境变量：`TRUSTED_PROXIES`（默认可信本机与 Docker 私网段 `127.0.0.1,::1,172.16.0.0/12`）与 `DATA_ENCRYPTION_KEY`（至少 32 字节；不设置则沿用 `JWT_SECRET` 加密，设置后可解密旧数据，便于独立轮换）。若控制台前还有自建反向代理，请将其网段补入 `TRUSTED_PROXIES`，否则限流与 IP 白名单看到的是代理地址。
+- 退信回调的鉴权更严：同时配置 `BOUNCE_CALLBACK_SECRET` 与 `BOUNCE_CALLBACK_ALLOWED_IPS` 时须两者都通过（此前命中 IP 白名单可跳过签名）。升级后请确认发信侧回调脚本同时带签名头部，否则退信事件会被拒绝。
+- 若 AI 模型、同步源或发信网关部署在内网，请确认已在「系统设置 → 安全设置 → 平台接口与访问防护 → 允许访问内网」中登记，否则统一防护会拦截对应请求。
+- 被停用的账号不能再通过早先发出的激活链接自行复活；确有需要时由管理员在用户管理中重新放行。
+- 追踪统计只计入处于「运行中」或「投递中」的演练任务；升级前已结束或已暂停的演练若仍有零散回调，不再计入统计。
+
+---
+
 ## [v1.9.7] - 2026-12-01
 
 ### 新增
@@ -478,6 +506,34 @@
 This file records user-facing changes, newest first.
 
 > Internal implementation details, root-cause analyses, and documentation maintenance notes are not tracked here.
+
+---
+
+## [v1.9.8] - 2026-12-05
+
+### Fixed
+
+- **Accounts and sessions**: after sign-out, a password change or reset, a role change, an account being disabled, or a tenant being disabled or deleted, existing access tokens, refresh tokens, and "Remember this device" trust stop working immediately; temporary tokens can no longer be used as access tokens. Failed-login counting is per account and cannot be bypassed by changing IP or sending concurrent requests. Pending MFA tokens have a limited number of attempts, are single-use, and cannot be replayed; the logs no longer record MFA secrets or verification codes. An account with a bound login email must unbind it before binding a new one, and verification codes are scoped to their purpose. Changing the MFA authenticator now requires a code from the current authenticator, with the matching field and hints added in personal settings. Setting a new password through password recovery invalidates all earlier sessions and refresh tokens, so the user must sign in again with the new password.
+- **Privilege and tenant isolation**: starting, delivering, and reporting on trial campaigns are all filtered by tenant, so constructing a subject ID from another tenant can no longer read or affect its data. Operators pulling companies, departments, or recipients are restricted to their authorized scope and group permissions and cannot add unauthorized groups or targets to their own campaign groups. A synchronization source's target company and moved departments must belong to the current tenant, and loops in organization data are detected. Template deletion now checks references precisely instead of deleting other templates by mistake, and global template attachments require sign-in.
+- **Campaigns and tracking**: a campaign can only be started from a draft, and repeated clicks start it once and never deduct quota twice. Expired campaigns left paused now end properly at expiry and clear their tracking data; ended, terminated, or expired campaigns no longer accept open, click, or submission events. Landing pages accept only well-formed tracking IDs and size-limited form submissions, strip tags that can take over the page, and restrict navigation, submission, and embedding.
+- **Files and downloads**: attachments are limited to ordinary files inside the storage directory, blocking absolute paths, directory traversal, and cross-tenant references; backup import fixes path traversal and limits the size of the archive manifest. Cloning sanitizes uploaded SVG and unknown file types, and downloaded content opens in a restricted context so it cannot run scripts on the console domain.
+- **External requests and callbacks**: internal-address blocking now covers more private ranges and IPv6 reserved ranges and cannot be bypassed through domain resolution. AI calls, page cloning, synchronization, and mail delivery tests share one set of protections, and external requests do not follow redirects and have a capped response size. A trusted-proxy setting accepts forwarded source addresses only from local or intranet proxies; bounce callbacks configured with both a secret and an IP allowlist now require both to pass.
+- **Verification codes, quotas, and other fixes**: concurrent requests can no longer reuse the same CAPTCHA. Email verification codes are consumed on validation, count failures, expire after the limit, and have a cooldown before sending so concurrent requests cannot send several messages at once. When tenant administrators create or reset an operator password, the password validity period now takes effect, and concurrent requests can no longer exceed the operator quota. Test mail no longer reuses saved credentials when the destination address has changed, and custom sender addresses on SMTP gateways must belong to the tenant domain. Audit logs drop sensitive payloads and only record permitted operations, and notification connections verify their origin and drop the oldest connection when a user exceeds the connection limit.
+
+### Changed
+
+- First login now shows the "Reminder", service plan warning, and built-in license notice one after another instead of stacking up or overlapping.
+- Sensitive input in campaign reports is masked as `****** (masked)` before storage, covering passwords, codes, tokens, bank card numbers, and identity document numbers; only the fact that the user filled the field is kept for statistics. Historical data saved before the upgrade is not rewritten.
+- Exporting public templates and micro-course library backups now carries the archive password in a request header instead of the URL query string.
+
+### Upgrade Notes
+
+- This release has no database schema change; restart the services to apply it. On startup, recipient groups previously created by administrators and not yet marked are marked as public; private groups created by operators are unaffected.
+- Two optional environment variables were added: `TRUSTED_PROXIES` (localhost and Docker private ranges `127.0.0.1,::1,172.16.0.0/12` are trusted by default) and `DATA_ENCRYPTION_KEY` (at least 32 bytes when set; if unset, `JWT_SECRET` is used, and data written earlier can still be decrypted after setting it, allowing separate rotation). If a self-managed reverse proxy sits in front of the console, add its network to `TRUSTED_PROXIES`, otherwise rate limiting and IP allowlists see the proxy address.
+- Bounce callback authentication is stricter: when both `BOUNCE_CALLBACK_SECRET` and `BOUNCE_CALLBACK_ALLOWED_IPS` are configured, both must pass (previously an IP allowlist match skipped the signature). After upgrading, make sure the sending-side callback script includes the signature header, or bounce events will be rejected.
+- If AI models, synchronization sources, or SMTP gateways are deployed on an internal network, confirm they are registered under System Settings → Security Settings → Platform Interfaces and Access Protection → Allow Internal Network Access, or the unified protection will block their requests.
+- Disabled accounts can no longer reactivate themselves through previously issued activation links; if needed, an administrator must re-enable the account in user management.
+- Tracking statistics count only campaigns in "Running" or "Delivering" state. Stray callbacks from campaigns already ended or paused before the upgrade no longer count.
 
 ---
 
